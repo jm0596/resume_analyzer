@@ -1,1 +1,6 @@
 test
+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
+
+claude mcp remove github -s local
+
+claude mcp add --transport http github https://api.githubcopilot.com/mcp/ -H "Authorization: Bearer ghp_yourRealToken"

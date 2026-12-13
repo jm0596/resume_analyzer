@@ -80,6 +80,6 @@ Resumes contain personal data such as names, contact details, and work history.
 ## Open items
 
 - [ ] Choose a tech stack and fill in the Setup and Build sections
-- [ ] Add a `README.md` for human contributors
+- [x] Add a `README.md` for human contributors
 - [ ] Add a `.gitignore` (include `.env`, virtualenvs, and `.claude/settings.local.json`)
 - [ ] Remove `test.txt` once real code lands
