@@ -138,9 +138,20 @@ function FitTape({ score, label }) {
   );
 }
 
+// The backend's label ("Strong fit", "Moderate fit", "Weak fit") picks the color.
+function toneOf(label) {
+  return label.split(" ")[0].toLowerCase();
+}
+
+function formatDate(isoTimestamp) {
+  return new Date(isoTimestamp).toLocaleString(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+}
+
 function Report({ report }) {
-  // The backend's label ("Strong fit", "Moderate fit", "Weak fit") picks the color.
-  const tone = report.label.split(" ")[0].toLowerCase();
+  const tone = toneOf(report.label);
   const reportRef = useRef(null);
 
   // The report appears below the form, so bring it into view when it arrives.
@@ -159,6 +170,11 @@ function Report({ report }) {
       <h2 id="report-heading" className="visually-hidden">
         Fit report
       </h2>
+      {report.resume_filename && (
+        <p className="report-source">
+          {report.resume_filename}, analyzed {formatDate(report.created_at)}
+        </p>
+      )}
       <FitTape score={report.score} label={report.label} />
 
       <div className="verdict">
@@ -194,6 +210,60 @@ function Report({ report }) {
       </div>
 
       <p className="report-model">Analyzed by {report.model}</p>
+      {report.id === null && (
+        <p className="report-unsaved">
+          This report couldn&rsquo;t be saved, so it won&rsquo;t appear in past analyses.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PastAnalyses({ analyses, loadError, openId, onOpen, onDelete }) {
+  return (
+    <section className="history" aria-labelledby="history-heading">
+      <h2 id="history-heading">Past analyses</h2>
+      {loadError && (
+        <p className="history-error" role="alert">
+          {loadError}
+        </p>
+      )}
+      {analyses.length === 0 && !loadError ? (
+        <p className="history-empty">Your analyses will be listed here after you run one.</p>
+      ) : (
+        <ul className="history-list">
+          {analyses.map((item) => (
+            <li key={item.id} className={item.id === openId ? "is-open" : undefined}>
+              <button
+                type="button"
+                className="history-open"
+                aria-current={item.id === openId ? "true" : undefined}
+                onClick={() => onOpen(item.id)}
+              >
+                <span className={`history-score tone-${toneOf(item.label)}`}>
+                  {item.score}
+                  <span className="visually-hidden">, {item.label}</span>
+                </span>
+                <span className="history-text">
+                  <span className="history-file">{item.resume_filename}</span>
+                  <span className="history-job">{item.job_snippet}</span>
+                </span>
+                <time className="history-date" dateTime={item.created_at}>
+                  {formatDate(item.created_at)}
+                </time>
+              </button>
+              <button
+                type="button"
+                className="history-delete"
+                onClick={() => onDelete(item)}
+                aria-label={`Delete the analysis of ${item.resume_filename} from ${formatDate(item.created_at)}`}
+              >
+                Delete
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
@@ -222,6 +292,60 @@ export default function App() {
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
+  const [analyses, setAnalyses] = useState([]);
+  const [historyError, setHistoryError] = useState("");
+
+  async function loadAnalyses() {
+    try {
+      const response = await fetch("/api/analyses");
+      if (!response.ok) {
+        throw new Error();
+      }
+      setAnalyses(await response.json());
+      setHistoryError("");
+    } catch {
+      setHistoryError("Past analyses couldn't be loaded. Check that the backend is running.");
+    }
+  }
+
+  useEffect(() => {
+    loadAnalyses();
+  }, []);
+
+  async function openAnalysis(id) {
+    try {
+      const response = await fetch(`/api/analyses/${id}`);
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(errorMessage(body, response.status));
+      }
+      setReport(body);
+      setStatus("success");
+      setHistoryError("");
+    } catch (requestError) {
+      setHistoryError(`That analysis couldn't be opened. ${requestError.message}`);
+    }
+  }
+
+  async function deleteAnalysis(item) {
+    if (!window.confirm(`Delete the analysis of ${item.resume_filename}? This can't be undone.`)) {
+      return;
+    }
+    try {
+      const response = await fetch(`/api/analyses/${item.id}`, { method: "DELETE" });
+      if (!response.ok && response.status !== 404) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(errorMessage(body, response.status));
+      }
+      if (report?.id === item.id) {
+        setReport(null);
+        setStatus("idle");
+      }
+      await loadAnalyses();
+    } catch (requestError) {
+      setHistoryError(`That analysis couldn't be deleted. ${requestError.message}`);
+    }
+  }
 
   // Editing the form clears an old error so it doesn't describe stale input.
   function clearError() {
@@ -255,6 +379,7 @@ export default function App() {
       }
       setReport(body);
       setStatus("success");
+      loadAnalyses();
     } catch (requestError) {
       setError(requestError.message);
       setStatus("error");
@@ -304,7 +429,8 @@ export default function App() {
             {loading ? "Analyzing…" : "Analyze resume"}
           </button>
           <p className="privacy-note">
-            Your resume is sent to Google Gemini for the analysis and isn&rsquo;t stored.
+            Your resume is sent to Google Gemini for the analysis. The resume and its report
+            are saved in past analyses, where you can delete them.
           </p>
         </div>
       </form>
@@ -323,6 +449,14 @@ export default function App() {
       )}
 
       {status === "success" && report && <Report report={report} />}
+
+      <PastAnalyses
+        analyses={analyses}
+        loadError={historyError}
+        openId={status === "success" ? report?.id : null}
+        onOpen={openAnalysis}
+        onDelete={deleteAnalysis}
+      />
     </main>
   );
 }

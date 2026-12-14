@@ -8,8 +8,9 @@ Guidance for AI coding agents (Claude Code, Codex, Copilot, etc.) working in thi
 (`.pdf` or `.md`, up to 5 MB) and pastes a job description. The backend extracts the
 resume text and asks Google Gemini for a structured report: a 0–100 fitment score with a
 label (Strong 75+, Moderate 50–74, Weak <50), a summary, missing keywords, skill gaps and
-phrasing suggestions (`POST /api/analyze`). `GET /api/ping-gemini` remains as a backend
-smoke test for the Gemini connection.
+phrasing suggestions (`POST /api/analyze`). Every run is saved to SQLite, and past
+analyses can be listed, reopened and deleted (`/api/analyses`). `GET /api/ping-gemini`
+remains as a backend smoke test for the Gemini connection.
 
 ## Repository layout
 
@@ -20,9 +21,11 @@ smoke test for the Gemini connection.
 ├── .env.example           # Template for the repo-root .env (copy to .env)
 ├── backend/               # FastAPI app (Python)
 │   ├── app/
-│   │   ├── main.py        # FastAPI app, routes (/api/health, /api/ping-gemini, /api/analyze)
+│   │   ├── main.py        # FastAPI app and routes (/api/analyze, /api/analyses, ...)
 │   │   ├── resume_text.py # Text extraction from .pdf (pypdf) and .md uploads
 │   │   ├── analysis.py    # Analysis prompt, report model and score labels
+│   │   ├── history.py     # SQLite storage for past analyses
+│   ├── data/              # analyses.db, created on first run (git-ignored)
 │   │   ├── config.py      # Settings from environment / .env
 │   │   └── gemini_client.py  # Wrapper around the google-genai SDK
 │   ├── tests/             # pytest tests (Gemini is mocked; no network calls)
@@ -43,7 +46,9 @@ Update this section as new directories are added.
 - **Backend:** Python 3.12+, FastAPI, Uvicorn, `google-genai` (Gemini API), python-dotenv
 - **Frontend:** React 19, Vite 7 (plain JavaScript)
 - **Testing and linting:** pytest, ruff
-- **Database:** none yet
+- **Database:** SQLite through Python's built-in `sqlite3`, at `backend/data/analyses.db`
+  by default (set `DATABASE_PATH` to change it). The file and table are created
+  automatically; tests use a temporary database.
 
 ## Setup
 
@@ -101,8 +106,12 @@ Resumes contain personal data such as names, contact details, and work history.
 - Don't send resume data to external services unless the feature explicitly requires
   it and it is documented here. The current external calls, both to Google Gemini, are:
   - `POST /api/analyze` sends the extracted resume text and the job description, which
-    the analysis feature requires. Nothing is stored, and the resume text isn't logged.
+    the analysis feature requires. The resume text isn't logged.
   - `GET /api/ping-gemini` sends a fixed prompt with no resume data.
+- Each analysis is stored in the local SQLite database: resume file name, resume text,
+  job description, report and time. The API never returns the stored resume text, and
+  users can delete any analysis from the app (`DELETE /api/analyses/{id}`). The
+  database lives in `backend/data/`, which is git-ignored; never commit it.
 - Keep API keys and credentials in environment variables or a `.env` file. Never commit
   them.
 
