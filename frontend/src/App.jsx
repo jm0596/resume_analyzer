@@ -1,7 +1,14 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 const ACCEPTED_EXTENSIONS = [".pdf", ".md"];
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
+const TAPE_NUMBERS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+// Matches the backend's score labels: Weak <50, Moderate 50–74, Strong 75+.
+const FIT_RANGES = [
+  { name: "Weak", from: 0, to: 50 },
+  { name: "Moderate", from: 50, to: 75 },
+  { name: "Strong", from: 75, to: 100 },
+];
 
 // Returns a user-facing message if the form can't be submitted, otherwise "".
 function validate(resume, jobDescription) {
@@ -29,49 +36,199 @@ function errorMessage(body, status) {
   return `Request failed with status ${status}`;
 }
 
-function RecommendationList({ title, items }) {
+function formatSize(bytes) {
+  return bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function ResumePicker({ file, onChange }) {
+  const inputId = useId();
+  const [dragging, setDragging] = useState(false);
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setDragging(false);
+    const dropped = event.dataTransfer.files[0];
+    if (dropped) {
+      onChange(dropped);
+    }
+  }
+
   return (
-    <section className="recommendations">
+    <div className="field">
+      <label className="field-label" htmlFor={inputId}>
+        Resume
+      </label>
+      <label
+        htmlFor={inputId}
+        className={`dropzone${dragging ? " is-dragging" : ""}${file ? " has-file" : ""}`}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={handleDrop}
+      >
+        <input
+          id={inputId}
+          className="visually-hidden"
+          type="file"
+          accept={ACCEPTED_EXTENSIONS.join(",")}
+          onChange={(event) => onChange(event.target.files[0] ?? null)}
+        />
+        {file ? (
+          <>
+            <span className="dropzone-file">{file.name}</span>
+            <span className="dropzone-hint">
+              {formatSize(file.size)}. Click or drop another file to replace it.
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="dropzone-title">Drop your resume here or click to choose</span>
+            <span className="dropzone-hint">PDF or Markdown, up to 5 MB</span>
+          </>
+        )}
+      </label>
+    </div>
+  );
+}
+
+function FitTape({ score, label }) {
+  return (
+    <div
+      className="tape-wrap"
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={score}
+      aria-valuetext={`${score} out of 100, ${label}`}
+      aria-label="Fit score"
+    >
+      <div className="tape-area" aria-hidden="true">
+        <div className="tape-marker" style={{ left: `${score}%` }}>
+          <span className="tape-score">{score}</span>
+        </div>
+        <div className="tape">
+          {TAPE_NUMBERS.map((number) => (
+            <span
+              key={number}
+              // The needle would cover numbers next to the score, which is shown above anyway.
+              className={`tape-number${Math.abs(number - score) < 4 ? " is-covered" : ""}`}
+              style={{ left: `${number}%` }}
+            >
+              {number}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div className="tape-ranges" aria-hidden="true">
+        {FIT_RANGES.map((range) => (
+          <span
+            key={range.name}
+            className={`tape-range${label.startsWith(range.name) ? " is-current" : ""}`}
+            style={{ width: `${range.to - range.from}%` }}
+          >
+            {range.name}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Report({ report }) {
+  // The backend's label ("Strong fit", "Moderate fit", "Weak fit") picks the color.
+  const tone = report.label.split(" ")[0].toLowerCase();
+  const reportRef = useRef(null);
+
+  // The report appears below the form, so bring it into view when it arrives.
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    reportRef.current?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+  }, [report]);
+
+  return (
+    <section
+      ref={reportRef}
+      className="report"
+      aria-labelledby="report-heading"
+      aria-live="polite"
+    >
+      <h2 id="report-heading" className="visually-hidden">
+        Fit report
+      </h2>
+      <FitTape score={report.score} label={report.label} />
+
+      <div className="verdict">
+        <p className={`verdict-label tone-${tone}`}>{report.label}</p>
+        <p className="verdict-summary">{report.summary}</p>
+      </div>
+
+      <div className="findings">
+        <section className="finding">
+          <h3>Missing keywords</h3>
+          {report.missing_keywords.length > 0 ? (
+            <ul className="chips">
+              {report.missing_keywords.map((keyword, index) => (
+                <li key={index}>{keyword}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="finding-empty">Your resume covers the job's key terms.</p>
+          )}
+        </section>
+
+        <FindingList
+          title="Skill gaps"
+          items={report.skill_gaps}
+          emptyText="No skill gaps found."
+        />
+        <FindingList
+          title="Phrasing suggestions"
+          items={report.phrasing_suggestions}
+          emptyText="No phrasing changes suggested."
+          wide
+        />
+      </div>
+
+      <p className="report-model">Analyzed by {report.model}</p>
+    </section>
+  );
+}
+
+function FindingList({ title, items, emptyText, wide = false }) {
+  return (
+    <section className={`finding${wide ? " finding-wide" : ""}`}>
       <h3>{title}</h3>
       {items.length > 0 ? (
-        <ul>
+        <ul className="finding-list">
           {items.map((item, index) => (
             <li key={index}>{item}</li>
           ))}
         </ul>
       ) : (
-        <p className="empty">None found.</p>
+        <p className="finding-empty">{emptyText}</p>
       )}
     </section>
   );
 }
 
-function Report({ report }) {
-  // The backend's label ("Strong fit", "Moderate fit", "Weak fit") picks the badge color.
-  const tone = report.label.split(" ")[0].toLowerCase();
-  return (
-    <section className="result success" aria-live="polite">
-      <p className="label">Fitment score</p>
-      <p className={`score ${tone}`}>
-        <span className="score-value">{report.score}</span>
-        <span className="score-max">/100</span>
-        <span className="score-label">{report.label}</span>
-      </p>
-      <p>{report.summary}</p>
-      <RecommendationList title="Missing keywords" items={report.missing_keywords} />
-      <RecommendationList title="Skill gaps" items={report.skill_gaps} />
-      <RecommendationList title="Phrasing suggestions" items={report.phrasing_suggestions} />
-      <p className="model">Analyzed by {report.model}</p>
-    </section>
-  );
-}
-
 export default function App() {
+  const jobDescriptionId = useId();
   const [resume, setResume] = useState(null);
   const [jobDescription, setJobDescription] = useState("");
   const [status, setStatus] = useState("idle"); // idle | loading | success | error
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
+
+  // Editing the form clears an old error so it doesn't describe stale input.
+  function clearError() {
+    if (status === "error") {
+      setStatus("idle");
+    }
+  }
 
   async function analyze(event) {
     event.preventDefault();
@@ -104,42 +261,68 @@ export default function App() {
     }
   }
 
+  const loading = status === "loading";
+
   return (
-    <main className="container">
-      <h1>Resume Analyzer</h1>
-      <p className="subtitle">See how well a resume fits a job description.</p>
+    <main className="page">
+      <header className="masthead">
+        <p className="wordmark">Resume Analyzer</p>
+        <h1>How well does your resume fit the job?</h1>
+        <p className="lede">
+          Add your resume and the job description. You&rsquo;ll get a fit score out of 100 and
+          specific changes to make.
+        </p>
+      </header>
 
-      <form className="analyze-form" onSubmit={analyze}>
-        <label htmlFor="resume">Resume (.pdf or .md, up to 5 MB)</label>
-        <input
-          id="resume"
-          type="file"
-          accept={ACCEPTED_EXTENSIONS.join(",")}
-          onChange={(event) => setResume(event.target.files[0] ?? null)}
+      <form className="inputs" onSubmit={analyze} aria-busy={loading}>
+        <ResumePicker
+          file={resume}
+          onChange={(file) => {
+            setResume(file);
+            clearError();
+          }}
         />
 
-        <label htmlFor="job-description">Job description</label>
-        <textarea
-          id="job-description"
-          rows={10}
-          placeholder="Paste the job description here"
-          value={jobDescription}
-          onChange={(event) => setJobDescription(event.target.value)}
-        />
+        <div className="field">
+          <label className="field-label" htmlFor={jobDescriptionId}>
+            Job description
+          </label>
+          <textarea
+            id={jobDescriptionId}
+            rows={9}
+            placeholder="Paste the full job posting"
+            value={jobDescription}
+            onChange={(event) => {
+              setJobDescription(event.target.value);
+              clearError();
+            }}
+          />
+        </div>
 
-        <button type="submit" disabled={status === "loading"}>
-          {status === "loading" ? "Analyzing…" : "Analyze"}
-        </button>
+        <div className="actions">
+          <button type="submit" disabled={loading}>
+            {loading ? "Analyzing…" : "Analyze resume"}
+          </button>
+          <p className="privacy-note">
+            Your resume is sent to Google Gemini for the analysis and isn&rsquo;t stored.
+          </p>
+        </div>
       </form>
 
-      {status === "success" && report && <Report report={report} />}
+      {loading && (
+        <p className="status-note" role="status">
+          Comparing your resume with the job description. This usually takes a few seconds.
+        </p>
+      )}
 
       {status === "error" && (
-        <section className="result error" role="alert">
-          <p className="label">Error</p>
+        <div className="error" role="alert">
+          <p className="error-title">The resume couldn&rsquo;t be analyzed</p>
           <p>{error}</p>
-        </section>
+        </div>
       )}
+
+      {status === "success" && report && <Report report={report} />}
     </main>
   );
 }
