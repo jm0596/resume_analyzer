@@ -4,7 +4,11 @@
 
 ## Overview
 
-Resume Analyzer is a project for analyzing resumes. More details coming soon.
+Resume Analyzer scores a resume against a job description. Upload a resume (`.pdf` or
+`.md`, up to 5 MB), paste the job description, and get a 0–100 fitment score with
+recommendations: missing keywords, skill gaps and phrasing suggestions.
+
+The resume text and job description are sent to Google Gemini for the analysis.
 
 ## Getting Started
 
@@ -30,7 +34,8 @@ Prerequisites: Python 3.12+, Node.js 20.19+ and a [Gemini API key](https://aistu
    npm install
    npm run dev
    ```
-5. Open http://localhost:5173 and click **Ping Gemini**. You should see a reply from Gemini.
+5. Open http://localhost:5173, choose a resume file, paste a job description and click
+   **Analyze**. You should see the fitment score and recommendations.
 
 Run the backend tests and linter from `backend/` with `pytest` and `ruff check .`.
 
