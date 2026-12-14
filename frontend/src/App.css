@@ -61,3 +61,86 @@ button:disabled {
   text-transform: uppercase;
   color: #52606d;
 }
+
+.analyze-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.analyze-form label {
+  margin-top: 0.75rem;
+  font-weight: 600;
+}
+
+.analyze-form textarea {
+  padding: 0.6rem;
+  font: inherit;
+  border: 1px solid #cbd2d9;
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.analyze-form button {
+  align-self: flex-start;
+  margin-top: 1rem;
+}
+
+.score {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+}
+
+.score-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+.score-max {
+  color: #52606d;
+}
+
+.score-label {
+  margin-left: 0.75rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.score.strong .score-label {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.score.moderate .score-label {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.score.weak .score-label {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.recommendations h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.recommendations ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.empty,
+.model {
+  color: #52606d;
+  font-size: 0.9rem;
+}
+
+.model {
+  margin: 1.25rem 0 0;
+}
