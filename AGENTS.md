@@ -35,7 +35,6 @@ remains as a backend smoke test for the Gemini connection.
 ├── frontend/              # React + Vite app (JavaScript)
 │   ├── src/               # App.jsx, main.jsx, App.css
 │   └── vite.config.js     # Dev server on :5173, proxies /api to :8000
-├── test.txt               # Placeholder from the initial commit
 └── .claude/               # Claude Code project settings
 ```
 
@@ -128,4 +127,4 @@ Resumes contain personal data such as names, contact details, and work history.
 - [x] Add a `README.md` for human contributors
 - [x] Add a `.gitignore` (include `.env`, virtualenvs, and `.claude/settings.local.json`)
 - [ ] Add frontend linting and tests
-- [ ] Remove `test.txt` once real code lands
+- [x] Remove `test.txt` once real code lands

@@ -1,7 +1,5 @@
 # Resume Analyzer
 
-> This is a dummy README created for testing purposes.
-
 ## Overview
 
 Resume Analyzer scores a resume against a job description. Upload a resume (`.pdf` or
