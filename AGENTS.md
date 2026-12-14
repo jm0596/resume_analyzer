@@ -4,12 +4,12 @@ Guidance for AI coding agents (Claude Code, Codex, Copilot, etc.) working in thi
 
 ## Project overview
 
-**resume_analyzer** is a tool for analyzing resumes. The project is in its earliest stage:
-a FastAPI backend and a React (Vite) frontend are scaffolded, wired end to end through a
-single smoke-test endpoint (`GET /api/ping-gemini`) that calls the Google Gemini API.
-
-> TODO: Describe what the analyzer does (e.g., parse resumes, extract skills, score
-> against a job description), who uses it, and its inputs and outputs.
+**resume_analyzer** scores a resume against a job description. The user uploads a resume
+(`.pdf` or `.md`, up to 5 MB) and pastes a job description. The backend extracts the
+resume text and asks Google Gemini for a structured report: a 0–100 fitment score with a
+label (Strong 75+, Moderate 50–74, Weak <50), a summary, missing keywords, skill gaps and
+phrasing suggestions (`POST /api/analyze`). `GET /api/ping-gemini` remains as a backend
+smoke test for the Gemini connection.
 
 ## Repository layout
 
@@ -20,7 +20,9 @@ single smoke-test endpoint (`GET /api/ping-gemini`) that calls the Google Gemini
 ├── .env.example           # Template for the repo-root .env (copy to .env)
 ├── backend/               # FastAPI app (Python)
 │   ├── app/
-│   │   ├── main.py        # FastAPI app, routes (/api/health, /api/ping-gemini)
+│   │   ├── main.py        # FastAPI app, routes (/api/health, /api/ping-gemini, /api/analyze)
+│   │   ├── resume_text.py # Text extraction from .pdf (pypdf) and .md uploads
+│   │   ├── analysis.py    # Analysis prompt, report model and score labels
 │   │   ├── config.py      # Settings from environment / .env
 │   │   └── gemini_client.py  # Wrapper around the google-genai SDK
 │   ├── tests/             # pytest tests (Gemini is mocked; no network calls)
@@ -73,8 +75,9 @@ npm install
 | Format         | `ruff format .` (`backend/`)                         |
 | Build frontend | `npm run build` (`frontend/`)                        |
 
-With both servers running, open http://localhost:5173 and click **Ping Gemini** to check
-the full stack. The Vite dev server proxies `/api` to the backend, so the frontend
+With both servers running, open http://localhost:5173, choose a resume, paste a job
+description and click **Analyze** to check the full stack. To test only the Gemini
+connection, open http://localhost:8000/api/ping-gemini. The Vite dev server proxies `/api` to the backend, so the frontend
 calls relative URLs.
 
 Agents must run the test and lint commands before reporting a change as finished.
@@ -96,8 +99,10 @@ Resumes contain personal data such as names, contact details, and work history.
   anonymized sample files for tests and fixtures.
 - Don't log full resume contents or contact details.
 - Don't send resume data to external services unless the feature explicitly requires
-  it and it is documented here. Currently the only external call is
-  `GET /api/ping-gemini`, which sends a fixed prompt (no resume data) to Google Gemini.
+  it and it is documented here. The current external calls, both to Google Gemini, are:
+  - `POST /api/analyze` sends the extracted resume text and the job description, which
+    the analysis feature requires. Nothing is stored, and the resume text isn't logged.
+  - `GET /api/ping-gemini` sends a fixed prompt with no resume data.
 - Keep API keys and credentials in environment variables or a `.env` file. Never commit
   them.
 
