@@ -51,7 +51,10 @@ def test_analyze_returns_report(gemini_prompts, filename, content, resume_snippe
     response = post_analyze(filename, content)
 
     assert response.status_code == 200
-    assert response.json() == {
+    body = response.json()
+    assert isinstance(body.pop("id"), int)
+    assert body.pop("created_at")
+    assert body == {
         **FAKE_ANALYSIS.model_dump(),
         "label": "Moderate fit",
         "model": "gemini-test-model",

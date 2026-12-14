@@ -455,6 +455,138 @@ button:disabled {
   color: var(--slate);
 }
 
+.report-source {
+  margin: 0 0 0.5rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.report-unsaved {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  color: var(--weak);
+}
+
+/* Past analyses */
+
+.history {
+  margin-top: 3.5rem;
+}
+
+.history h2 {
+  margin: 0 0 1rem;
+  font-size: 1.4rem;
+  font-weight: 760;
+  letter-spacing: -0.01em;
+}
+
+.history-empty,
+.history-error {
+  margin: 0;
+  color: var(--slate);
+}
+
+.history-error {
+  margin-bottom: 1rem;
+  color: var(--weak);
+}
+
+.history-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.history-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-list li.is-open {
+  background: var(--sheet);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+
+.history-open {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 0.9rem 0.75rem;
+  font-weight: 400;
+  text-align: left;
+  color: var(--ink);
+  background: none;
+  border-radius: 0;
+}
+
+.history-open:hover {
+  background: rgb(24 35 58 / 0.04);
+}
+
+.history-score {
+  font-size: 1.6rem;
+  font-weight: 760;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.history-file {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.history-job,
+.history-date {
+  font-size: 0.9rem;
+  color: var(--slate);
+}
+
+.history-job {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-date {
+  white-space: nowrap;
+}
+
+.history-delete {
+  margin-right: 0.5rem;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--weak);
+  background: none;
+  border-radius: 8px;
+}
+
+.history-delete:hover {
+  background: #fbeceb;
+}
+
+@media (max-width: 520px) {
+  .history-open {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+
+  .history-date {
+    grid-column: 2;
+  }
+}
+
 @media (max-width: 520px) {
   .page {
     padding-top: 2.5rem;

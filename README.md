@@ -8,7 +8,12 @@ Resume Analyzer scores a resume against a job description. Upload a resume (`.pd
 `.md`, up to 5 MB), paste the job description, and get a 0–100 fitment score with
 recommendations: missing keywords, skill gaps and phrasing suggestions.
 
-The resume text and job description are sent to Google Gemini for the analysis.
+Each analysis is saved, so you can reopen past reports from the **Past analyses** list
+or delete them.
+
+The resume text and job description are sent to Google Gemini for the analysis. They're
+also saved with the report in a local SQLite database (`backend/data/analyses.db`,
+created automatically on first run).
 
 ## Getting Started
 
